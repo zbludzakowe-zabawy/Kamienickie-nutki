@@ -436,6 +436,16 @@ window.Guest = (() => {
     });
     NoteView.focus();
   }
+  // 🖨 drukuje całą pieśń (wszystkie pliki) – te same kopie co podgląd, z pamięci telefonu albo kluczem API
+  function printSong() {
+    if (!viewer) return;
+    const it = viewer.b.items[viewer.i];
+    const btn = $('g-print');
+    btn.classList.add('busy');
+    NoteView.print(it.files.map((id) => ({ id })), it.title)
+      .catch((e) => alert(e.message || 'Nie udało się przygotować wydruku.'))
+      .finally(() => btn.classList.remove('busy'));
+  }
   // strzałki / przesunięcie palcem: najpierw strony tej pieśni, potem następna / poprzednia pieśń
   function step(dir) {
     if (!viewer) return;
@@ -502,6 +512,7 @@ window.Guest = (() => {
   // ---------- zdarzenia ----------
   if (mode === 'guest') {
     $('g-report').addEventListener('click', openReport);
+    $('g-print').addEventListener('click', printSong);
     $('gr-form').addEventListener('submit', sendReport);
     $('gr-cancel').addEventListener('click', () => $('g-report-dlg').close());
     $('g-close').addEventListener('click', () => {
