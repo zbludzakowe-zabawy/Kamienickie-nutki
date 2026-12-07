@@ -827,3 +827,17 @@ html[data-env="test"] { --accent: #24476b; --accent-soft: #e1e9f2; }
 .g-wmeta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .g-more { text-align: center; }
 .g-more:empty { display: none; }
+
+/* ---------- drukowanie nut (NoteView.print, 2026-12-07) ---------- */
+.g-icon .ico-print { width: 22px; height: 22px; }
+.g-icon.busy { opacity: .5; cursor: progress; }
+#nv-print { display: none; }
+@media print {
+  @page { margin: 6mm; }
+  body.nv-printing > *:not(#nv-print) { display: none !important; }
+  body.nv-printing { background: #fff !important; margin: 0; padding: 0; overflow: visible !important; }
+  body.nv-printing #nv-print { display: block; }
+  #nv-print .nv-pp { height: 262mm; display: flex; align-items: center; justify-content: center; break-after: page; page-break-after: always; break-inside: avoid; }
+  #nv-print .nv-pp:last-child { break-after: auto; page-break-after: auto; }
+  #nv-print img { max-width: 100%; max-height: 100%; object-fit: contain; }
+}

@@ -296,6 +296,11 @@ Powiększanie: dwa palce, podwójne stuknięcie, Ctrl+kółko, przyciski +/− (
 i strzałki ← → = strona / pieśń (`step` w guest.js), Esc = zamknij. **U chórzysty znaczek Dysku w pasku (`#g-open`) jest ukryty** (`hidden`, decyzja użytkownika 2026-11-27: „na razie niepotrzebny, może wrócimy”) – w komunikacie błędu też bez linku do Dysku; u administratora zostaje.
 **Ikonki (decyzja użytkownika 2026-11-26)**: ♪ w kółku (`.nv-note-ico`) = podgląd w aplikacji – wszędzie tak samo; znaczek Dysku ze strzałką
 (`#i-drive` w index.html: mały kolorowy trójkąt + strzałka, „małe i lekkie”) = otwórz na Dysku Google. ↗ nie używamy (zostało tylko w pobieranej stronie HTML sprzątania).
+**Drukowanie** (2026-12-07, prośba użytkownika: „wszędzie, też u administratora”): przycisk z drukarką w pasku podglądu (`#g-print`, `#a-print`) →
+`NoteView.print(specs, title)` drukuje **całą pieśń** (wszystkie pliki) z tych samych plików co podgląd (pamięć urządzenia / klucz API; u administratora
+`Preview.sourceOf`). PDF renderowany pdf.js do obrazków ~2200 px (do druku), obrazki z obrotem; składane w `#nv-print`, `@media print` + `body.nv-printing`
+chowa resztę (jedna strona nut na kartkę, A4, marginesy 6 mm), `document.title` = tytuł pieśni (nazwa przy „Zapisz jako PDF”). Pliki na Dysku i PDF-y bez zmian.
+Niesprawdzone na prawdziwym iPhonie (drukowanie z aplikacji na ekranie początkowym).
 **Podgląd u administratora** (`js/preview.js`, `window.Preview`): to samo okienko (`NoteView`) w `<dialog id="a-viewer">` (nad innymi oknami).
 **Podgląd = to, co widzi chórzysta** (decyzja użytkownika 2026-11-26; oryginał „jak leży” = znaczek Dysku). `sourceOf(id)`: aktualna kopia
 (`publish.copies[id]` z tym samym `modified` i `rot`) → kopia kluczem API (bez połączenia), etykieta „Tak widzą chórzyści”; kopia nieaktualna →

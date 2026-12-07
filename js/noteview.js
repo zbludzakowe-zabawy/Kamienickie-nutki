@@ -329,8 +329,99 @@ window.NoteView = (() => {
     }, { passive: false });
   }
 
+  // ---------- drukowanie (2026-12-07) ----------
+  // Drukuje całą pieśń (wszystkie pliki/strony) z tych samych plików, które pokazuje podgląd – z pamięci urządzenia
+  // albo pobranych tak samo jak do podglądu (chórzysta: kopie kluczem API; administrator: jak w Preview.sourceOf).
+  // Nic nie zmienia na Dysku ani w PDF-ach dla chórzystów. Strony składamy w ukrytym #nv-print jako obrazki
+  // (PDF przez pdf.js w jakości do druku), a @media print w style.css chowa resztę aplikacji → systemowe okno drukowania
+  // (telefon: drukarka albo „Zapisz jako PDF”).
+  const PRINT_W = 2200; // szerokość strony w pikselach (ok. 250 dpi na A4)
+  let printing = false;
+  const toImg = (canvas) => new Promise((resolve) => {
+    canvas.toBlob((b) => resolve(b ? URL.createObjectURL(b) : canvas.toDataURL('image/png')), 'image/png');
+  });
+  async function printPages(blob, rot) {
+    if (await isPdf(blob)) {
+      const lib = await loadPdfjs();
+      if (!worker) worker = new lib.PDFWorker();
+      const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, worker }).promise;
+      const out = [];
+      try {
+        for (let n = 1; n <= pdf.numPages; n++) {
+          const page = await pdf.getPage(n);
+          const rotation = (page.rotate + (rot || 0)) % 360;
+          const vp1 = page.getViewport({ scale: 1, rotation });
+          let scale = PRINT_W / Math.min(vp1.width, vp1.height);
+          if (vp1.width * vp1.height * scale * scale > MAX_PX) scale = Math.sqrt(MAX_PX / (vp1.width * vp1.height));
+          const vp = page.getViewport({ scale, rotation });
+          const c = document.createElement('canvas');
+          c.width = Math.floor(vp.width);
+          c.height = Math.floor(vp.height);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          out.push(await toImg(c));
+          c.width = c.height = 0;
+        }
+      } finally { pdf.destroy().catch(() => undefined); }
+      return out;
+    }
+    const url = URL.createObjectURL(blob);
+    if (!rot) return [url];
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('Ta przeglądarka nie umie wydrukować tego pliku (np. zdjęcie HEIC).'));
+      img.src = url;
+    });
+    const c = rotated(img, rot);
+    URL.revokeObjectURL(url);
+    return [await toImg(c)];
+  }
+  // specs = [{id, ver?, load?, rot?}] (jak w show); zwraca obietnicę (błąd = komunikat do pokazania)
+  async function print(specs, title) {
+    if (printing) return;
+    printing = true;
+    const urls = [];
+    let box = null;
+    try {
+      for (const s of specs) {
+        const blob = await fetchFile(s.id, s.ver, s.load).catch((e) => {
+          if (e.offline) throw new Error('Brak internetu – części tych nut nie otwierano jeszcze na tym urządzeniu.');
+          throw e;
+        });
+        urls.push(...await printPages(blob, ((s.rot || 0) % 360)));
+      }
+      box = document.createElement('div');
+      box.id = 'nv-print';
+      box.setAttribute('aria-hidden', 'true');
+      box.innerHTML = urls.map((u, i) => `<div class="nv-pp"><img src="${u}" alt="${i + 1}"></div>`).join('');
+      document.body.appendChild(box);
+      await Promise.all([...box.querySelectorAll('img')].map((im) => (im.decode ? im.decode().catch(() => undefined) : undefined)));
+      const old = document.title;
+      if (title) document.title = title; // nazwa pliku przy „Zapisz jako PDF”
+      document.body.classList.add('nv-printing');
+      await new Promise((r) => setTimeout(r, 50));
+      // iPhone / część przeglądarek wraca z window.print() od razu – sprzątamy po „afterprint” albo przy dotknięciu aplikacji
+      let done = null;
+      const finished = new Promise((resolve) => { done = resolve; });
+      const end = () => { window.removeEventListener('afterprint', end); document.removeEventListener('pointerdown', end, true); done(); };
+      window.addEventListener('afterprint', end);
+      window.print();
+      setTimeout(() => document.addEventListener('pointerdown', end, true), 300);
+      await finished;
+      document.title = old;
+    } finally {
+      document.body.classList.remove('nv-printing');
+      if (box) box.remove();
+      urls.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      printing = false;
+    }
+  }
+
   function focus() { if (view) view.box.focus({ preventScroll: true }); }
   function reset() { if (view) clear(); }
 
-  return { attach, show, prefetch, reset, focus, clearAdmin, publicLoad, zoomBy: (f) => view && zoomBy(f), isZoomed: () => !!view && view.zoom > 1.01 };
+  return { attach, show, print, prefetch, reset, focus, clearAdmin, publicLoad, zoomBy: (f) => view && zoomBy(f), isZoomed: () => !!view && view.zoom > 1.01 };
 })();
