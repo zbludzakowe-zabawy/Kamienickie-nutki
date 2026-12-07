@@ -111,6 +111,15 @@ window.Preview = (() => {
     $('a-viewer').addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // Esc
     $('a-viewer').addEventListener('close', () => { if (cur) close(); });
     $('a-prev').addEventListener('click', () => go(-1));
+    // 🖨 cała pieśń – te same pliki co podgląd (kopie chórzystów albo oryginały z obrotem z aplikacji)
+    $('a-print').addEventListener('click', () => {
+      if (!cur) return;
+      const btn = $('a-print');
+      btn.classList.add('busy');
+      NoteView.print(cur.ids.map((x) => sourceOf(x).spec), cur.title || nameOf(cur.ids[0]))
+        .catch((e) => alert(e.name === 'AuthError' ? 'Połącz się z Dyskiem Google (przycisk na górze), żeby wydrukować te nuty.' : (e.message || 'Nie udało się przygotować wydruku.')))
+        .finally(() => btn.classList.remove('busy'));
+    });
     $('a-next').addEventListener('click', () => go(1));
     document.addEventListener('keydown', (e) => {
       if (!cur || e.altKey || e.metaKey) return;
