@@ -113,7 +113,7 @@ window.NoteView = (() => {
       '<button type="button" data-z="-1" aria-label="Pomniejsz" title="Pomniejsz">−</button></div>';
     const box = wrap.querySelector('.nv-box');
     if (opts && opts.load) { loader = opts.load; CACHE = ADMIN_CACHE; }
-    view = { wrap, box, doc: box.querySelector('.nv-doc'), msg: wrap.querySelector('.nv-msg'), zoom: 1, token: 0, pages: [], url: null, onSwipe: opts && opts.onSwipe };
+    view = { wrap, box, doc: box.querySelector('.nv-doc'), msg: wrap.querySelector('.nv-msg'), zoom: 1, token: 0, pages: [], url: null, onSwipe: opts && opts.onSwipe, onTap: opts && opts.onTap };
     wrap.querySelector('.nv-zoom').addEventListener('click', (e) => {
       const b = e.target.closest('[data-z]');
       if (b) zoomBy(b.dataset.z > 0 ? 1.4 : 1 / 1.4);
@@ -279,6 +279,7 @@ window.NoteView = (() => {
     let pinch = null;
     let swipe = null;
     let lastTap = 0;
+    let tapTimer = null; // pojedyncze stuknięcie (onTap) – dopiero gdy nie przyszło drugie
     const pt = (t) => { const r = box.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
     const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     box.addEventListener('touchstart', (e) => {
@@ -312,7 +313,12 @@ window.NoteView = (() => {
           const p = pt(t);
           setZoom(view.zoom > 1.2 ? 1 : 2.5, p.x, p.y);
           lastTap = 0;
-        } else lastTap = Date.now();
+          clearTimeout(tapTimer);
+        } else {
+          lastTap = Date.now();
+          clearTimeout(tapTimer);
+          if (view.onTap) tapTimer = setTimeout(() => view.onTap(), 330);
+        }
       }
       // przesunięcie palcem w bok (bez powiększenia) = następna / poprzednia strona albo pieśń
       if (view.zoom <= 1.01 && view.onSwipe && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy) && quick < 800) {

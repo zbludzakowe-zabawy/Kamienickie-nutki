@@ -460,7 +460,29 @@ window.Guest = (() => {
     document.body.classList.remove('g-viewing');
     NoteView.reset();
     viewer = null;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    setFull(false);
+  }
+
+  // ---------- pełny ekran (2026-12-08, prośba użytkownika: także na iPhonie, „widoczne tylko nuty i nic ponad to”) ----------
+  // iPhone nie ma Fullscreen API dla stron, więc pełny ekran = chowamy pasek i przyciski (klasa .g-fs);
+  // tam, gdzie przeglądarka pozwala (Android, komputer), dodatkowo prawdziwy pełny ekran systemu.
+  // Wyjście: stuknięcie w nuty pokazuje na chwilę mały przycisk w rogu; Esc; wyjście z pełnego ekranu systemu (np. „wstecz” na Androidzie).
+  const isFull = () => $('g-viewer').classList.contains('g-fs');
+  let exitTimer = null;
+  function flashExit() {
+    if (!isFull()) return;
+    const b = $('g-unfull');
+    b.classList.add('show');
+    clearTimeout(exitTimer);
+    exitTimer = setTimeout(() => b.classList.remove('show'), 3000);
+  }
+  function setFull(on) {
+    $('g-viewer').classList.toggle('g-fs', on);
+    $('g-unfull').classList.remove('show');
+    clearTimeout(exitTimer);
+    if (on && document.fullscreenEnabled && !document.fullscreenElement) $('g-viewer').requestFullscreen().catch(() => undefined);
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    if (on) { NoteView.focus(); flashExit(); } // na początek krótko pokazujemy, jak wyjść
   }
 
   // ---------- zgłoszenie problemu (Formularz Google dyrygenta, bez logowania) ----------
@@ -523,21 +545,20 @@ window.Guest = (() => {
     $('g-next').addEventListener('click', () => {
       if (viewer && viewer.f < viewer.b.items[viewer.i].files.length - 1) { viewer.f++; showFile(); }
     });
-    $('g-full').hidden = !document.fullscreenEnabled;
-    $('g-full').addEventListener('click', () => {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-      else $('g-viewer').requestFullscreen().catch(() => undefined);
-    });
+    $('g-full').addEventListener('click', () => setFull(!isFull()));
+    $('g-unfull').addEventListener('click', () => setFull(false));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && isFull()) setFull(false); });
+    $('g-viewer').addEventListener('mousemove', flashExit); // komputer: ruch myszą pokazuje przycisk wyjścia
     $('g-admin').addEventListener('click', leave);
     window.addEventListener('hashchange', route);
-    NoteView.attach($('g-page'), { onSwipe: step });
+    NoteView.attach($('g-page'), { onSwipe: step, onTap: flashExit });
     window.addEventListener('online', () => { if (viewer && viewer.failed) showFile(); }); // nuty, które nie doszły bez internetu
     document.addEventListener('keydown', (e) => {
       if (!viewer || $('g-viewer').hidden || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
       if (e.target.closest && e.target.closest('input, textarea, select')) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'Escape' && !document.fullscreenElement) $('g-close').click();
+      else if (e.key === 'Escape' && !document.fullscreenElement) { if (isFull()) setFull(false); else $('g-close').click(); }
       else if (!e.ctrlKey && (e.key === '+' || e.key === '=')) NoteView.zoomBy(1.4);
       else if (!e.ctrlKey && e.key === '-') NoteView.zoomBy(1 / 1.4);
     });

@@ -296,6 +296,10 @@ Powiększanie: dwa palce, podwójne stuknięcie, Ctrl+kółko, przyciski +/− (
 i strzałki ← → = strona / pieśń (`step` w guest.js), Esc = zamknij. **U chórzysty znaczek Dysku w pasku (`#g-open`) jest ukryty** (`hidden`, decyzja użytkownika 2026-11-27: „na razie niepotrzebny, może wrócimy”) – w komunikacie błędu też bez linku do Dysku; u administratora zostaje.
 **Ikonki (decyzja użytkownika 2026-11-26)**: ♪ w kółku (`.nv-note-ico`) = podgląd w aplikacji – wszędzie tak samo; znaczek Dysku ze strzałką
 (`#i-drive` w index.html: mały kolorowy trójkąt + strzałka, „małe i lekkie”) = otwórz na Dysku Google. ↗ nie używamy (zostało tylko w pobieranej stronie HTML sprzątania).
+**Pełny ekran u chórzysty** (2026-12-08, prośba użytkownika: „na iPhonie nie ma; widoczne tylko nuty i nic ponad to”): ⛶ (`#g-full`) zawsze widoczny →
+`setFull` w guest.js: klasa `.g-fs` na `#g-viewer` chowa pasek i +/− (iPhone nie ma Fullscreen API dla stron), a gdzie się da (Android, komputer) dodatkowo
+`requestFullscreen`. Wyjście: mały okrągły przycisk `#g-unfull` w rogu – pokazuje się na 3 s po wejściu, po pojedynczym stuknięciu w nuty (`NoteView` `onTap`,
+dopiero gdy nie przyszło drugie stuknięcie) i po ruchu myszą; Esc; wyjście z systemowego pełnego ekranu (`fullscreenchange`). Przesuwanie stron/pieśni działa dalej.
 **Drukowanie** (2026-12-07, prośba użytkownika: „wszędzie, też u administratora”): przycisk z drukarką w pasku podglądu (`#g-print`, `#a-print`) →
 `NoteView.print(specs, title)` drukuje **całą pieśń** (wszystkie pliki) z tych samych plików co podgląd (pamięć urządzenia / klucz API; u administratora
 `Preview.sourceOf`). PDF renderowany pdf.js do obrazków ~2200 px (do druku), obrazki z obrotem; składane w `#nv-print`, `@media print` + `body.nv-printing`
