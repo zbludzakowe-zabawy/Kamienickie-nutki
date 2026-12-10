@@ -318,6 +318,8 @@ window.Publish = (() => {
       const updated = Object.values(status.books).filter((x) => x.state !== 'ok').map((x) => x.name);
       if (status.works && status.works.state !== 'ok') updated.push('Katalog nut');
       const same = Object.values(status.books).filter((x) => x.state === 'ok').map((x) => x.name);
+      const progName = (id) => { const x = (A.data.programs || []).find((pr) => pr.id === id); return x && x.hidden ? x.name : null; };
+      const hiddenNow = status.removed.map(progName).filter(Boolean); // ukryte uroczystości – znikają chórzystom razem z PDF
       const pdfDone = [];
       step('Przygotowanie folderu dla chórzystów…', 0.02);
       const folder = await Drive.ensurePublicFolder();
@@ -433,7 +435,8 @@ window.Publish = (() => {
         (opts.pdfs ? (pdfDone.length ? `Nowe PDF-y: ${pdfDone.join(', ')}. ` : 'Żaden PDF nie wymagał przygotowania. ') : '') +
         (updated.length ? `Listy pieśni zaktualizowane: ${updated.join(', ')}.` : opts.others || opts.pdfs ? '' : 'Listy pieśni nie wymagały aktualizacji.') +
         (same.length && !opts.pdfs ? ` Bez zmian: ${same.join(', ')}.` : '') +
-        (status.removed.length ? ` Usunięto u chórzystów: ${status.removed.length}.` : '') +
+        (hiddenNow.length ? ` Ukryte przed chórzystami (usunięto PDF): ${hiddenNow.join(', ')}.` : '') +
+        (status.removed.length > hiddenNow.length ? ` Usunięto u chórzystów: ${status.removed.length - hiddenNow.length}.` : '') +
         (!opts.pdfs && status.pdfOff ? ` PDF-y do przygotowania: ${status.pdfOff} – chórzyści widzą przy nich „PDF może być nieaktualny”.` : '');
       step(summary, 1);
       A.toast(problems.length
