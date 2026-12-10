@@ -283,7 +283,7 @@ window.Songs = (() => {
             <input class="se-title" value="${esc(it.title)}" maxlength="200" aria-label="Tytuł">
             <button class="btn small primary" data-a="editSave">Zapisz</button><button class="btn small" data-a="editCancel">Anuluj</button></div>`
         : `<div class="song-head"><span class="song-title">${esc(it.title)}${it.alt && it.alt.length ? ` <span class="song-alt">też: ${esc(it.alt.join('; '))}</span>` : ''}</span><span class="state ${cls}">${label}</span>
-            <span class="song-edit-btns"><button class="icon-btn" data-a="edit" title="Popraw tytuł lub numer" aria-label="Popraw">✎</button><button class="icon-btn" data-a="del" title="Usuń pozycję ze spisu" aria-label="Usuń pozycję">✕</button></span></div>`}${body}${sugg}</div>
+            <span class="song-edit-btns"><button class="icon-btn" data-a="edit" title="Popraw tytuł lub numer" aria-label="Popraw">✎</button><button class="icon-btn" data-a="del" title="Usuń pozycję ze spisu" aria-label="Usuń pozycję">${A.ICO('trash')}</button></span></div>`}${body}${sugg}</div>
       <div class="song-acts">${acts}</div></div>`;
   }
 

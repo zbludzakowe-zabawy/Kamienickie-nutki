@@ -111,7 +111,7 @@ synchronizacja – patrz „Synchronizacja z Dyskiem” niżej):
   meta:  {fileId: {title, rot, page, notNotes, ignore}},  // własne nazwy; rot = obrót 90/180/270°; page = kolejność strony (⇅); notNotes = „to nie nuty”; ignore = „nieistotne” (też dla folderów) – tylko w aplikacji
   songbooks: [{id, name, code, source, importedAt, restoredAt?,   // code = identyfikator do 3 znaków (Z, N…), nowe: A01, A02… (App.nextCode)
                items: [{no, title, alt?:[tytuły alternatywne], state:'ok'|'auto'|'check'|'none'|'missing', files:[fileId], score, sugg:[{files,score}], rejected:[...]}]}],
-  programs: [{id, name, date:'YYYY-MM-DD', createdAt, restoredAt?,
+  programs: [{id, name, date:'YYYY-MM-DD', createdAt, restoredAt?, hidden?:ISO,   // hidden = ukryta przed chórzystami
               parts: [{id, name, items: [{title, note, files:[fileId], src?:{book, bookName, no}}]}]}],
   publish: {pin, pdf, hold:{id:true}, folderId, folderPublic, catalogId, copies:{origId:{id, modified}}, pdfs:{bookId|programId:{id, sig, size, pages, at}}, at, dataAt,
             sigs:{id|'__works': podpis}, published:[id], others:{enabled, snapshot, at, pdf}, works:{enabled}},
@@ -167,7 +167,15 @@ Agnus Dei, Komunia, Uwielbienie, Wyjście) – części można dodawać/usuwać/
 Pieśń ze spisu ma `src` → przy publikacji bierzemy **aktualne** dopasowanie z tego spisu (`Programs.resolve`); można też dodać plik
 albo sam tytuł „bez nut”. Okno „Dodaj pieśń” (`renderPicker`) szuka w spisach (SPIS), w **utworach Katalogu** (KAT, `Works.find` – połączone tam pliki = jedna pieśń; ich pliki nie są pokazywane osobno, utwór o plikach identycznych z pozycją spisu pominięty) i w plikach. Przycisk „♪ Dołącz nuty” / „Zmień nuty” przy pieśni (`openPicker(pi, ii)`) podmienia tylko
 `files`/`src` – tytuł i uwaga zostają. `src.i` = indeks pozycji w spisie (pewniejsze niż sam numer, zwłaszcza w spisach bez numerów). Program z datą w przeszłości = archiwum (u administratora i chórzysty), nadal widoczny, dopóki nie usunięty.
-„Kopiuj” tworzy kopię bez daty. Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
+„Kopiuj” tworzy kopię bez daty (i bez `hidden`).
+**Ukryte przed chórzystami** (2026-12-10, decyzja użytkownika: tylko uroczystości, ręcznie): „🙈 Ukryj przed chórzystami” na liście i w edytorze → `hidden: ISO`;
+`forPublish()` je pomija, więc przy „Aktualizuj” w „Dla chórzystów” znikają z katalogu chórzystów, a ich PDF (i nieużywane już kopie nut) są kasowane
+z Dysku (istniejące sprzątanie w `publish()`); komunikat „Ukryte przed chórzystami (usunięto PDF): …”. W aplikacji zostają w zwiniętej grupie „Ukryte”
+(`<details class="ev-hidden">`), można je edytować/kopiować; „Pokaż chórzystom” cofa (PDF trzeba przygotować od nowa).
+**Przyciski-ikonki** (2026-12-10, wariant A wybrany przez użytkownika: same ikonki, opis w `title` po najechaniu myszą, „wszędzie, gdzie działanie jest takie samo”):
+symbole w index.html `#i-open` (otwarty folder), `#i-copy` (dwie kartki), `#i-eye` / `#i-eye-off` (oko = **stan**: otwarte – chórzyści widzą, przekreślone bordo `.vis-off` – ukryta;
+kliknięcie przełącza), `#i-trash` (kosz); `App.ICO(name)`, klasa `.btn.ic`. Użyte: lista i edytor uroczystości, usuwanie części/pieśni w programie,
+„Usuń spis” (`#sb-delete`), usuwanie pozycji spisu, „Usuń pozycję” w Katalogu (`#wk-del`). „Kopiuj” link dla chórzystów zostaje napisem (inne działanie). Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
 **Wczytaj z pliku…** (`#ev-import`, `js/progimport.js` = czysty parser `ProgImport.parse(lines)`, testowalny w Node; linie z `SongList.linesOf(name, buf, true)`
 – `raw`: wiersz tabeli z pustymi komórkami). Przykład: `testoweTriduum.odt` (5 dni, tabela „część | (pusta) | pieśń | .”). Reguły (ustalone z użytkownikiem):
 wiersz z jedną treścią węższy niż kolumna tytułów albo w innej kolumnie = nagłówek dnia; dzień bez pieśni = nazwa zestawu („Triduum 2026”) dopisywana

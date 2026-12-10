@@ -7,6 +7,7 @@ window.Programs = (() => {
   const PARTS = ['Wejście', 'Kyrie', 'Gloria', 'Psalm', 'Alleluja lub Chwała', 'Ofiarowanie', 'Sanctus', 'Agnus Dei', 'Komunia', 'Uwielbienie', 'Wyjście'];
   const OPEN_KEY = 'kn-program';
   let openId = null;
+  let hiddenOpen = false; // rozwinięta grupa „Ukryte” (do zamknięcia aplikacji)
   try { openId = localStorage.getItem(OPEN_KEY); } catch (e) { /* brak */ }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -66,9 +67,9 @@ window.Programs = (() => {
   }
   const fullTitle = (item) => { const t = tag(item); return t ? `${item.title} ${t}` : item.title; };
 
-  // Dla publikacji: programy z aktualnymi plikami (id oryginałów)
+  // Dla publikacji: programy z aktualnymi plikami (id oryginałów); ukryte (`hidden`) nie trafiają do chórzystów
   function forPublish() {
-    return list().map((p) => ({
+    return list().filter((p) => !p.hidden).map((p) => ({
       id: p.id,
       name: p.name,
       date: p.date || '',
@@ -93,6 +94,7 @@ window.Programs = (() => {
     p.id = 'pr' + uid();
     p.name = src.name + ' (kopia)';
     p.date = '';
+    delete p.hidden;
     p.createdAt = new Date().toISOString();
     p.parts.forEach((pt) => { pt.id = uid(); });
     list().push(p);
@@ -111,20 +113,48 @@ window.Programs = (() => {
     render();
   }
 
+  // Ukrycie przed chórzystami: program zostaje w aplikacji, a przy „Aktualizuj” w „Dla chórzystów”
+  // znika z katalogu chórzystów i kasowany jest jego PDF (oraz kopie nut, których nic już nie używa).
+  function setHidden(id, on) {
+    const p = list().find((x) => x.id === id);
+    if (!p) return;
+    if (on) p.hidden = new Date().toISOString();
+    else delete p.hidden;
+    A.changed();
+    render();
+    A.toast(on
+      ? `„${p.name}” ukryta przed chórzystami. Zniknie im (razem z PDF) po „Aktualizuj” w zakładce „Dla chórzystów”.`
+      : `„${p.name}” znów widoczna dla chórzystów po „Aktualizuj” w zakładce „Dla chórzystów” (PDF trzeba przygotować od nowa).`);
+  }
+  const hiddenDate = (p) => new Date(p.hidden).toLocaleDateString('pl-PL');
+
+  // oko = stan: otwarte – chórzyści widzą, przekreślone (bordo) – ukryta; kliknięcie przełącza
+  const VIS_ON = 'Chórzyści widzą tę uroczystość – kliknij, żeby ukryć (zostaje w aplikacji, jej PDF zostanie usunięty z Dysku po „Aktualizuj”)';
+  const VIS_OFF = 'Ukryta przed chórzystami – kliknij, żeby znów im pokazać (po „Aktualizuj”)';
+  const visBtn = (p, a) => `<button class="btn small ic${p.hidden ? ' vis-off' : ''}" data-a="${a}" title="${VIS_ON_OFF(p)}" aria-label="${VIS_ON_OFF(p)}">${A.ICO(p.hidden ? 'eye-off' : 'eye')}</button>`;
+  const VIS_ON_OFF = (p) => esc(p.hidden ? VIS_OFF : VIS_ON);
+
   function card(p) {
     const items = p.parts.flatMap((pt) => pt.items);
     const withNotes = items.filter((it) => resolve(it).length).length;
     return `<div class="ev-row" data-id="${esc(p.id)}">
-      <div class="ev-row-main"><strong>${esc(p.name)}</strong><span class="muted small">${esc(fmtDate(p.date))} · ${items.length} ${A.plural(items.length, 'pieśń', 'pieśni', 'pieśni')}${items.length ? `, z nutami: ${withNotes}` : ''}${p.restoredAt ? ` · przywrócony z historii ${new Date(p.restoredAt).toLocaleDateString('pl-PL')}` : ''}</span></div>
-      <div class="ev-tools"><button class="btn small primary" data-a="open">Otwórz</button><button class="btn small" data-a="copy">Kopiuj</button><button class="btn small" data-a="del">Usuń</button></div></div>`;
+      <div class="ev-row-main"><strong>${esc(p.name)}</strong><span class="muted small">${esc(fmtDate(p.date))} · ${items.length} ${A.plural(items.length, 'pieśń', 'pieśni', 'pieśni')}${items.length ? `, z nutami: ${withNotes}` : ''}${p.restoredAt ? ` · przywrócony z historii ${new Date(p.restoredAt).toLocaleDateString('pl-PL')}` : ''}${p.hidden ? ` · ukryta od ${esc(hiddenDate(p))}` : ''}</span></div>
+      <div class="ev-tools"><button class="btn small primary ic" data-a="open" title="Otwórz" aria-label="Otwórz">${A.ICO('open')}</button>` +
+      `<button class="btn small ic" data-a="copy" title="Kopiuj – nowy program na podstawie tego (bez daty)" aria-label="Kopiuj">${A.ICO('copy')}</button>${visBtn(p, p.hidden ? 'show' : 'hide')}` +
+      `<button class="btn small ic" data-a="del" title="Usuń" aria-label="Usuń">${A.ICO('trash')}</button></div></div>`;
   }
 
   function renderList() {
     const all = list();
-    const next = all.filter((p) => !isPast(p)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-    const past = all.filter(isPast).sort((a, b) => b.date.localeCompare(a.date));
+    const shown = all.filter((p) => !p.hidden);
+    const hid = all.filter((p) => p.hidden).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const next = shown.filter((p) => !isPast(p)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const past = shown.filter(isPast).sort((a, b) => b.date.localeCompare(a.date));
     $('ev-list').innerHTML = (next.length ? `<h3 class="sub">Nadchodzące</h3>${next.map(card).join('')}` : '') +
-      (past.length ? `<h3 class="sub">Archiwum <span class="muted small">(chórzyści nadal je widzą, dopóki ich nie usuniesz)</span></h3>${past.map(card).join('')}` : '') +
+      (past.length ? `<h3 class="sub">Archiwum <span class="muted small">(chórzyści nadal je widzą, dopóki ich nie ukryjesz albo nie usuniesz)</span></h3>${past.map(card).join('')}` : '') +
+      (hid.length ? `<details class="ev-hidden"${hiddenOpen ? ' open' : ''}><summary><h3 class="sub">Ukryte przed chórzystami <span class="muted">(${hid.length})</span></h3></summary>
+        <p class="muted small">Zostają w aplikacji (można je otwierać, kopiować i przywrócić), ale chórzyści ich nie widzą, a ich PDF-y są usuwane z Dysku.</p>
+        <div class="ev-hidden-list">${hid.map(card).join('')}</div></details>` : '') +
       (all.length ? '' : '<p class="muted">Nie ma jeszcze żadnego programu. Kliknij „+ Nowy program” albo „📄 Wczytaj z pliku…”.</p>');
   }
 
@@ -211,14 +241,19 @@ window.Programs = (() => {
   function renderEditor(p) {
     if (document.activeElement !== $('ev-name')) $('ev-name').value = p.name;
     $('ev-date').value = p.date || '';
-    $('ev-state').textContent = isPast(p) ? 'Archiwum – uroczystość już się odbyła' : '';
+    $('ev-state').textContent = [isPast(p) ? 'Archiwum – uroczystość już się odbyła' : '',
+      p.hidden ? `Ukryta przed chórzystami od ${hiddenDate(p)}` : ''].filter(Boolean).join(' · ');
+    $('ev-hide').innerHTML = A.ICO(p.hidden ? 'eye-off' : 'eye');
+    $('ev-hide').title = p.hidden ? VIS_OFF : VIS_ON;
+    $('ev-hide').setAttribute('aria-label', $('ev-hide').title);
+    $('ev-hide').classList.toggle('vis-off', !!p.hidden);
     $('ev-parts').innerHTML = p.parts.map((pt, pi) => `<div class="ev-part" data-p="${pi}">
       <div class="ev-part-head">
         <input class="ev-pname" value="${esc(pt.name)}" aria-label="Nazwa części">
         <div class="ev-tools">
           <button class="icon-btn" data-a="pup" title="Przesuń część wyżej"${pi === 0 ? ' disabled' : ''}>↑</button>
           <button class="icon-btn" data-a="pdown" title="Przesuń część niżej"${pi === p.parts.length - 1 ? ' disabled' : ''}>↓</button>
-          <button class="icon-btn" data-a="pdel" title="Usuń część">✕</button>
+          <button class="icon-btn" data-a="pdel" title="Usuń część" aria-label="Usuń część">${A.ICO('trash')}</button>
         </div>
       </div>
       ${pt.items.map((it, ii) => {
@@ -234,7 +269,7 @@ window.Programs = (() => {
           <div class="ev-tools">
             <button class="icon-btn" data-a="iup" title="Wyżej"${ii === 0 ? ' disabled' : ''}>↑</button>
             <button class="icon-btn" data-a="idown" title="Niżej"${ii === pt.items.length - 1 ? ' disabled' : ''}>↓</button>
-            <button class="icon-btn" data-a="idel" title="Usuń pieśń z programu">✕</button>
+            <button class="icon-btn" data-a="idel" title="Usuń pieśń z programu" aria-label="Usuń pieśń z programu">${A.ICO('trash')}</button>
           </div>
         </div>`;
       }).join('')}
@@ -378,7 +413,11 @@ window.Programs = (() => {
     if (b.dataset.a === 'open') { setOpen(row.dataset.id); render(); window.scrollTo(0, 0); }
     if (b.dataset.a === 'copy') copy(row.dataset.id);
     if (b.dataset.a === 'del') remove(row.dataset.id);
+    if (b.dataset.a === 'hide') setHidden(row.dataset.id, true);
+    if (b.dataset.a === 'show') setHidden(row.dataset.id, false);
   });
+  $('ev-list').addEventListener('toggle', (e) => { if (e.target.matches('.ev-hidden')) hiddenOpen = e.target.open; }, true);
+  $('ev-hide').addEventListener('click', () => { const p = prog(); if (p) setHidden(p.id, !p.hidden); });
   $('ev-back').addEventListener('click', () => { setOpen(null); render(); });
   $('ev-copy').addEventListener('click', () => copy(openId));
   $('ev-delete').addEventListener('click', () => remove(openId));
