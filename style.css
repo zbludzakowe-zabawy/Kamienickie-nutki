@@ -91,6 +91,7 @@ svg.ico { width: 20px; height: 20px; vertical-align: -.3em; flex: none; }
 .icon-btn svg.ico { width: 19px; height: 19px; }
 .btn.ic { padding: 4px 10px; display: inline-flex; align-items: center; justify-content: center; min-width: 42px; }
 .btn.ic.vis-off { color: var(--accent); }
+.btn.ic[aria-expanded="true"] { background: var(--hover); border-color: var(--accent); color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- karty ---------- */

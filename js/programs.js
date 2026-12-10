@@ -418,6 +418,12 @@ window.Programs = (() => {
   });
   $('ev-list').addEventListener('toggle', (e) => { if (e.target.matches('.ev-hidden')) hiddenOpen = e.target.open; }, true);
   $('ev-hide').addEventListener('click', () => { const p = prog(); if (p) setHidden(p.id, !p.hidden); });
+  // „i” – opis zakładki schowany domyślnie (decyzja użytkownika 2026-12-10), rozwijany/zwijany kliknięciem
+  $('ev-info-btn').addEventListener('click', () => {
+    const open = $('ev-info').hidden;
+    $('ev-info').hidden = !open;
+    $('ev-info-btn').setAttribute('aria-expanded', String(open));
+  });
   $('ev-back').addEventListener('click', () => { setOpen(null); render(); });
   $('ev-copy').addEventListener('click', () => copy(openId));
   $('ev-delete').addEventListener('click', () => remove(openId));
