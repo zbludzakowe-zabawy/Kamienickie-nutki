@@ -5,10 +5,8 @@ window.Programs = (() => {
   const A = window.App;
   const esc = A.esc;
   const PARTS = ['Wejście', 'Kyrie', 'Gloria', 'Psalm', 'Alleluja lub Chwała', 'Ofiarowanie', 'Sanctus', 'Agnus Dei', 'Komunia', 'Uwielbienie', 'Wyjście'];
-  const OPEN_KEY = 'kn-program';
-  let openId = null;
+  let openId = null; // otwarty program; po uruchomieniu aplikacji zawsze lista (decyzja użytkownika 2026-12-10)
   let hiddenOpen = false; // rozwinięta grupa „Ukryte” (do zamknięcia aplikacji)
-  try { openId = localStorage.getItem(OPEN_KEY); } catch (e) { /* brak */ }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const list = () => {
@@ -16,10 +14,7 @@ window.Programs = (() => {
     return A.data.programs;
   };
   const prog = () => list().find((p) => p.id === openId) || null;
-  const setOpen = (id) => {
-    openId = id;
-    try { if (id) localStorage.setItem(OPEN_KEY, id); else localStorage.removeItem(OPEN_KEY); } catch (e) { /* trudno */ }
-  };
+  const setOpen = (id) => { openId = id; };
   const today = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

@@ -4,20 +4,14 @@ window.Songs = (() => {
   const $ = (id) => document.getElementById(id);
   const A = window.App;
   const esc = A.esc;
-  const CUR_KEY = 'kn-songbook';
-  let current = null;
+  let current = null; // otwarty spis; po uruchomieniu aplikacji zawsze lista spisów (decyzja użytkownika 2026-12-10)
   let filter = 'all';
   let editing = -1; // indeks pozycji edytowanej ręcznie (tytuł / numer)
   let query = '';
 
-  try { current = localStorage.getItem(CUR_KEY); } catch (e) { /* brak */ }
-
   const books = () => A.data.songbooks;
-  const book = () => books().find((b) => b.id === current) || books()[0] || null;
-  const setCurrent = (id) => {
-    current = id;
-    try { localStorage.setItem(CUR_KEY, id || ''); } catch (e) { /* trudno */ }
-  };
+  const book = () => books().find((b) => b.id === current) || null;
+  const setCurrent = (id) => { current = id; };
   const hasNotes = (it) => it.state === 'ok' || it.state === 'auto';
   const isMissing = (it) => it.state === 'none' || it.state === 'missing';
   const group = (it) => (hasNotes(it) ? 'have' : it.state === 'check' ? 'check' : 'missing');
@@ -287,15 +281,44 @@ window.Songs = (() => {
       <div class="song-acts">${acts}</div></div>`;
   }
 
+  // ---------- lista spisów (jak w „Uroczystościach”) ----------
+  const day = (s) => new Date(s).toLocaleDateString('pl-PL');
+  function bookRow(x) {
+    const n = { have: 0, check: 0, missing: 0 };
+    x.items.forEach((it) => { n[group(it)]++; });
+    const src = x.source && x.source.kind === 'manual' ? `utworzony ręcznie ${day(x.importedAt)}`
+      : `${x.source && x.source.name ? `wczytany z „${esc(x.source.name)}”, ` : 'wczytany '}${day(x.importedAt)}`;
+    const stat = `${x.items.length} ${A.plural(x.items.length, 'pozycja', 'pozycje', 'pozycji')}` +
+      (x.items.length ? ` · <span class="ok-text">z nutami ${n.have}</span>` +
+        (n.check ? ` · <span class="warn-text">do sprawdzenia ${n.check}</span>` : '') +
+        (n.missing ? ` · brak ${n.missing}` : '') : '');
+    return `<div class="ev-row" data-id="${esc(x.id)}">
+      <div class="ev-row-main"><strong class="sb-row-name" data-a="open" title="Otwórz">${esc(x.name)}${x.code ? ` <span class="muted">[${esc(x.code)}]</span>` : ''}</strong>
+        <span class="small sb-stat">${stat}</span>
+        <span class="muted small">${src}${x.restoredAt ? ` · przywrócony z historii ${day(x.restoredAt)}` : ''}</span></div>
+      <div class="ev-tools"><button class="btn small primary ic" data-a="open" title="Otwórz" aria-label="Otwórz">${A.ICO('open')}</button>` +
+      `<button class="btn small ic" data-a="del" title="Usuń spis" aria-label="Usuń spis">${A.ICO('trash')}</button></div></div>`;
+  }
+  function renderBooks() {
+    const list = [...books()].sort((a, b) => a.name.localeCompare(b.name, 'pl', { sensitivity: 'base', numeric: true }));
+    $('sb-books').innerHTML = list.length ? list.map(bookRow).join('')
+      : '<p class="muted">Nie ma jeszcze żadnego spisu. Kliknij „Wczytaj spis z Dysku”, „Wczytaj z komputera” albo „+ Nowy spis”.</p>';
+  }
+  function removeBook(id) {
+    const b = books().find((x) => x.id === id);
+    if (!b || !confirm(`Usunąć spis „${b.name}” z aplikacji?\n\nPlik na Dysku i nuty zostaną nietknięte.`)) return;
+    A.data.songbooks = books().filter((x) => x.id !== b.id);
+    A.markDeleted(b.id);
+    if (current === id) setCurrent(null);
+    A.changed();
+    render();
+  }
+
   function render() {
-    const list = books();
     const b = book();
-    if (b) setCurrent(b.id);
-    $('sb-empty').hidden = !!b;
+    $('sb-home').hidden = !!b;
     $('sb-content').hidden = !b;
-    $('sb-select').innerHTML = list.map((x) => `<option value="${esc(x.id)}"${b && x.id === b.id ? ' selected' : ''}>${esc(x.name)}${x.code ? ` [${esc(x.code)}]` : ''} · ${x.items.length} poz.${x.restoredAt ? ' · przywrócony' : ''}</option>`).join('');
-    $('sb-select').hidden = list.length < 2;
-    if (!b) return;
+    if (!b) { renderBooks(); return; }
 
     if (document.activeElement !== $('sb-name')) $('sb-name').value = b.name;
     if (document.activeElement !== $('sb-code')) $('sb-code').value = b.code || '';
@@ -380,7 +403,19 @@ window.Songs = (() => {
     if (b.dataset.import === 'local') $('sb-file').click();
     else importDrive();
   }));
-  $('sb-select').addEventListener('change', (e) => { setCurrent(e.target.value); render(); });
+  $('sb-books').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]');
+    const row = e.target.closest('.ev-row');
+    if (!a || !row) return;
+    if (a.dataset.a === 'open') { setCurrent(row.dataset.id); filter = 'all'; query = ''; $('sb-q').value = ''; render(); window.scrollTo(0, 0); }
+    if (a.dataset.a === 'del') removeBook(row.dataset.id);
+  });
+  $('sb-back').addEventListener('click', () => { setCurrent(null); render(); window.scrollTo(0, 0); });
+  $('sb-info-btn').addEventListener('click', () => {
+    const open = $('sb-info').hidden;
+    $('sb-info').hidden = !open;
+    $('sb-info-btn').setAttribute('aria-expanded', String(open));
+  });
   $('sb-name').addEventListener('change', (e) => {
     const b = book();
     const v = e.target.value.trim();
@@ -441,15 +476,7 @@ window.Songs = (() => {
     } else if (btn.dataset.rl === 'drive') importDrive();
     else $('sb-file').click();
   });
-  $('sb-delete').addEventListener('click', () => {
-    const b = book();
-    if (!b || !confirm(`Usunąć spis „${b.name}” z aplikacji?\n\nPlik na Dysku i nuty zostaną nietknięte.`)) return;
-    A.data.songbooks = books().filter((x) => x.id !== b.id);
-    A.markDeleted(b.id);
-    setCurrent(null);
-    A.changed();
-    render();
-  });
+  $('sb-delete').addEventListener('click', () => { const b = book(); if (b) removeBook(b.id); });
   $('sb-filters').addEventListener('click', (e) => {
     const b = e.target.closest('[data-f]');
     if (b) { filter = b.dataset.f; render(); }
@@ -581,6 +608,8 @@ window.Songs = (() => {
     if (!books().find((b) => b.id === bookId)) return false;
     setCurrent(bookId);
     $('sb-q').value = '';
+    query = '';
+    filter = 'all';
     render();
     const row = $('sb-list').querySelector(`.song[data-i="${i}"]`);
     if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); }
