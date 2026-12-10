@@ -226,25 +226,25 @@
    </div>
 
    <div data-panel="songs" class="panel" hidden>
-    <section class="card">
+    <section class="card" id="sb-home">
       <div class="card-head">
         <h2>Spisy pieśni</h2>
-        <select id="sb-select" aria-label="Wybierz spis" hidden></select>
+        <span class="ev-head-btns"><button class="btn ic" id="sb-info-btn" aria-expanded="false" aria-controls="sb-info" title="Informacja – jak wczytać spis pieśni"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></button><button class="btn primary" data-import="drive">Wczytaj spis z Dysku</button><button class="btn" data-import="local">Wczytaj z komputera</button><button class="btn" id="sb-new" title="Pusty spis – pozycje dopiszesz ręcznie („+ Dodaj pozycję”)">+ Nowy spis</button></span>
+        <input type="file" id="sb-file" accept=".odt,.docx,.txt" hidden>
       </div>
-      <div id="sb-empty">
+      <div id="sb-info" hidden>
         <p>Wczytaj spis pieśni (np. spis treści śpiewnika), a aplikacja sprawdzi, do których pozycji masz nuty na Dysku. Możesz też założyć pusty spis i dopisać pozycje ręcznie („+ Nowy spis”).</p>
         <p class="muted small">Obsługiwane: <b>.odt</b>, <b>.docx</b>, <b>.txt</b> i Dokumenty Google. Każda pozycja w osobnej linijce, najlepiej z numerem, np. „12&lt;tab&gt;Tytuł”.
           Jeśli spis powtarza się w pliku (np. druga strona alfabetycznie), powtórzenia zostaną pominięte.</p>
       </div>
-      <div class="actions">
-        <button class="btn primary" data-import="drive">Wczytaj spis z Dysku</button>
-        <button class="btn" data-import="local">Wczytaj z komputera</button>
-        <button class="btn" id="sb-new" title="Pusty spis – pozycje dopiszesz ręcznie („+ Dodaj pozycję”)">+ Nowy spis</button>
-        <input type="file" id="sb-file" accept=".odt,.docx,.txt" hidden>
-      </div>
+      <div id="sb-books"></div>
     </section>
 
     <section class="card" id="sb-content" hidden>
+      <div class="ev-bar">
+        <button class="btn small" id="sb-back">‹ Wszystkie spisy</button>
+        <span class="ev-bar-right"><button class="btn small ic" id="sb-delete" title="Usuń spis" aria-label="Usuń spis"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button></span>
+      </div>
       <div class="sb-head">
         <input id="sb-name" class="sb-name" aria-label="Nazwa spisu" maxlength="120">
         <label class="sb-code" title="Do 3 znaków, np. Z (żółty), N (niebieski). W programach uroczystości przy tytule pieśni pojawi się np. [N 34].">Identyfikator
@@ -254,7 +254,6 @@
           <button class="btn small" id="sb-add-open" title="Dopisz pozycję do tego spisu (plik spisu na Dysku się nie zmienia)">+ Dodaj pozycję</button>
           <button class="btn small" id="sb-reload" title="Wczytaj poprawiony plik spisu – Twoje dopasowania zostaną zachowane">↻ Wczytaj ponownie…</button>
           <button class="btn small" id="sb-rematch" title="Dopasuj jeszcze raz pozycje niezatwierdzone">↻ Dopasuj ponownie</button>
-          <button class="btn small ic" id="sb-delete" title="Usuń spis" aria-label="Usuń spis"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button>
         </div>
       </div>
       <p class="muted small" id="sb-source"></p>

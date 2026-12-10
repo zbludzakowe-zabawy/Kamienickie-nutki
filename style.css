@@ -260,8 +260,10 @@ dialog::backdrop { background: rgba(20, 10, 10, .45); }
 .badge.doc { background: #3f6a3a; }
 
 /* ---------- spisy pieśni ---------- */
-#sb-select { min-height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 4px 10px; max-width: 100%; }
-#sb-empty p:first-child { margin-top: 0; }
+#sb-info p:first-child { margin-top: 0; }
+.sb-row-name { cursor: pointer; }
+.sb-row-name:hover { text-decoration: underline; }
+.sb-stat .ok-text, .sb-stat .warn-text { font-weight: 600; }
 .sb-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sb-name {
   flex: 1 1 0; min-width: 0; font-size: 1.15rem; font-weight: 650; padding: 6px 10px;
