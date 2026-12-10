@@ -7,6 +7,7 @@ window.Programs = (() => {
   const PARTS = ['Wejście', 'Kyrie', 'Gloria', 'Psalm', 'Alleluja lub Chwała', 'Ofiarowanie', 'Sanctus', 'Agnus Dei', 'Komunia', 'Uwielbienie', 'Wyjście'];
   const OPEN_KEY = 'kn-program';
   let openId = null;
+  let hiddenOpen = false; // rozwinięta grupa „Ukryte” (do zamknięcia aplikacji)
   try { openId = localStorage.getItem(OPEN_KEY); } catch (e) { /* brak */ }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -66,9 +67,9 @@ window.Programs = (() => {
   }
   const fullTitle = (item) => { const t = tag(item); return t ? `${item.title} ${t}` : item.title; };
 
-  // Dla publikacji: programy z aktualnymi plikami (id oryginałów)
+  // Dla publikacji: programy z aktualnymi plikami (id oryginałów); ukryte (`hidden`) nie trafiają do chórzystów
   function forPublish() {
-    return list().map((p) => ({
+    return list().filter((p) => !p.hidden).map((p) => ({
       id: p.id,
       name: p.name,
       date: p.date || '',
@@ -93,6 +94,7 @@ window.Programs = (() => {
     p.id = 'pr' + uid();
     p.name = src.name + ' (kopia)';
     p.date = '';
+    delete p.hidden;
     p.createdAt = new Date().toISOString();
     p.parts.forEach((pt) => { pt.id = uid(); });
     list().push(p);
@@ -111,20 +113,42 @@ window.Programs = (() => {
     render();
   }
 
+  // Ukrycie przed chórzystami: program zostaje w aplikacji, a przy „Aktualizuj” w „Dla chórzystów”
+  // znika z katalogu chórzystów i kasowany jest jego PDF (oraz kopie nut, których nic już nie używa).
+  function setHidden(id, on) {
+    const p = list().find((x) => x.id === id);
+    if (!p) return;
+    if (on) p.hidden = new Date().toISOString();
+    else delete p.hidden;
+    A.changed();
+    render();
+    A.toast(on
+      ? `„${p.name}” ukryta przed chórzystami. Zniknie im (razem z PDF) po „Aktualizuj” w zakładce „Dla chórzystów”.`
+      : `„${p.name}” znów widoczna dla chórzystów po „Aktualizuj” w zakładce „Dla chórzystów” (PDF trzeba przygotować od nowa).`);
+  }
+  const hiddenDate = (p) => new Date(p.hidden).toLocaleDateString('pl-PL');
+
   function card(p) {
     const items = p.parts.flatMap((pt) => pt.items);
     const withNotes = items.filter((it) => resolve(it).length).length;
     return `<div class="ev-row" data-id="${esc(p.id)}">
-      <div class="ev-row-main"><strong>${esc(p.name)}</strong><span class="muted small">${esc(fmtDate(p.date))} · ${items.length} ${A.plural(items.length, 'pieśń', 'pieśni', 'pieśni')}${items.length ? `, z nutami: ${withNotes}` : ''}${p.restoredAt ? ` · przywrócony z historii ${new Date(p.restoredAt).toLocaleDateString('pl-PL')}` : ''}</span></div>
-      <div class="ev-tools"><button class="btn small primary" data-a="open">Otwórz</button><button class="btn small" data-a="copy">Kopiuj</button><button class="btn small" data-a="del">Usuń</button></div></div>`;
+      <div class="ev-row-main"><strong>${esc(p.name)}</strong><span class="muted small">${esc(fmtDate(p.date))} · ${items.length} ${A.plural(items.length, 'pieśń', 'pieśni', 'pieśni')}${items.length ? `, z nutami: ${withNotes}` : ''}${p.restoredAt ? ` · przywrócony z historii ${new Date(p.restoredAt).toLocaleDateString('pl-PL')}` : ''}${p.hidden ? ` · ukryta od ${esc(hiddenDate(p))}` : ''}</span></div>
+      <div class="ev-tools"><button class="btn small primary" data-a="open">Otwórz</button><button class="btn small" data-a="copy">Kopiuj</button>${p.hidden
+        ? '<button class="btn small" data-a="show" title="Chórzyści znów zobaczą tę uroczystość (po „Aktualizuj”)">Pokaż chórzystom</button>'
+        : '<button class="btn small" data-a="hide" title="Uroczystość zostaje w aplikacji, chórzyści przestają ją widzieć, a jej PDF zostanie usunięty z Dysku (po „Aktualizuj”)">🙈 Ukryj przed chórzystami</button>'}<button class="btn small" data-a="del">Usuń</button></div></div>`;
   }
 
   function renderList() {
     const all = list();
-    const next = all.filter((p) => !isPast(p)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-    const past = all.filter(isPast).sort((a, b) => b.date.localeCompare(a.date));
+    const shown = all.filter((p) => !p.hidden);
+    const hid = all.filter((p) => p.hidden).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const next = shown.filter((p) => !isPast(p)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const past = shown.filter(isPast).sort((a, b) => b.date.localeCompare(a.date));
     $('ev-list').innerHTML = (next.length ? `<h3 class="sub">Nadchodzące</h3>${next.map(card).join('')}` : '') +
-      (past.length ? `<h3 class="sub">Archiwum <span class="muted small">(chórzyści nadal je widzą, dopóki ich nie usuniesz)</span></h3>${past.map(card).join('')}` : '') +
+      (past.length ? `<h3 class="sub">Archiwum <span class="muted small">(chórzyści nadal je widzą, dopóki ich nie ukryjesz albo nie usuniesz)</span></h3>${past.map(card).join('')}` : '') +
+      (hid.length ? `<details class="ev-hidden"${hiddenOpen ? ' open' : ''}><summary><h3 class="sub">Ukryte przed chórzystami <span class="muted">(${hid.length})</span></h3></summary>
+        <p class="muted small">Zostają w aplikacji (można je otwierać, kopiować i przywrócić), ale chórzyści ich nie widzą, a ich PDF-y są usuwane z Dysku.</p>
+        <div class="ev-hidden-list">${hid.map(card).join('')}</div></details>` : '') +
       (all.length ? '' : '<p class="muted">Nie ma jeszcze żadnego programu. Kliknij „+ Nowy program” albo „📄 Wczytaj z pliku…”.</p>');
   }
 
@@ -211,7 +235,9 @@ window.Programs = (() => {
   function renderEditor(p) {
     if (document.activeElement !== $('ev-name')) $('ev-name').value = p.name;
     $('ev-date').value = p.date || '';
-    $('ev-state').textContent = isPast(p) ? 'Archiwum – uroczystość już się odbyła' : '';
+    $('ev-state').textContent = [isPast(p) ? 'Archiwum – uroczystość już się odbyła' : '',
+      p.hidden ? `Ukryta przed chórzystami od ${hiddenDate(p)}` : ''].filter(Boolean).join(' · ');
+    $('ev-hide').textContent = p.hidden ? 'Pokaż chórzystom' : '🙈 Ukryj przed chórzystami';
     $('ev-parts').innerHTML = p.parts.map((pt, pi) => `<div class="ev-part" data-p="${pi}">
       <div class="ev-part-head">
         <input class="ev-pname" value="${esc(pt.name)}" aria-label="Nazwa części">
@@ -378,7 +404,11 @@ window.Programs = (() => {
     if (b.dataset.a === 'open') { setOpen(row.dataset.id); render(); window.scrollTo(0, 0); }
     if (b.dataset.a === 'copy') copy(row.dataset.id);
     if (b.dataset.a === 'del') remove(row.dataset.id);
+    if (b.dataset.a === 'hide') setHidden(row.dataset.id, true);
+    if (b.dataset.a === 'show') setHidden(row.dataset.id, false);
   });
+  $('ev-list').addEventListener('toggle', (e) => { if (e.target.matches('.ev-hidden')) hiddenOpen = e.target.open; }, true);
+  $('ev-hide').addEventListener('click', () => { const p = prog(); if (p) setHidden(p.id, !p.hidden); });
   $('ev-back').addEventListener('click', () => { setOpen(null); render(); });
   $('ev-copy').addEventListener('click', () => copy(openId));
   $('ev-delete').addEventListener('click', () => remove(openId));

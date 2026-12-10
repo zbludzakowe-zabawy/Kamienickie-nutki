@@ -508,6 +508,12 @@ html.admin-locked[data-mode="admin"] #admin-lock { display: block; }
 /* ---------- uroczystości: administrator ---------- */
 .ev-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 2px; border-bottom: 1px solid var(--line); }
 .ev-row-main { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ev-hidden > summary { list-style: none; cursor: pointer; }
+.ev-hidden > summary::-webkit-details-marker { display: none; }
+.ev-hidden > summary h3 { display: inline-block; }
+.ev-hidden > summary h3::before { content: '›'; display: inline-block; width: 1em; text-align: center; }
+.ev-hidden[open] > summary h3::before { transform: rotate(90deg); }
+.ev-hidden-list .ev-row-main strong { color: var(--muted); }
 .ev-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .ev-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .ev-bar-right { display: flex; gap: 8px; }
