@@ -175,7 +175,9 @@ z Dysku (istniejące sprzątanie w `publish()`); komunikat „Ukryte przed chór
 **Przyciski-ikonki** (2026-12-10, wariant A wybrany przez użytkownika: same ikonki, opis w `title` po najechaniu myszą, „wszędzie, gdzie działanie jest takie samo”):
 symbole w index.html `#i-open` (otwarty folder), `#i-copy` (dwie kartki), `#i-eye` / `#i-eye-off` (oko = **stan**: otwarte – chórzyści widzą, przekreślone bordo `.vis-off` – ukryta;
 kliknięcie przełącza), `#i-trash` (kosz); `App.ICO(name)`, klasa `.btn.ic`. Użyte: lista i edytor uroczystości, usuwanie części/pieśni w programie,
-„Usuń spis” (`#sb-delete`), usuwanie pozycji spisu, „Usuń pozycję” w Katalogu (`#wk-del`). „Kopiuj” link dla chórzystów zostaje napisem (inne działanie). Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
+„Usuń spis” (`#sb-delete`), usuwanie pozycji spisu, „Usuń pozycję” w Katalogu (`#wk-del`). „Kopiuj” link dla chórzystów zostaje napisem (inne działanie).
+**Opis zakładki pod „i”** (2026-12-10): opis „Uroczystości” (`#ev-info`) schowany domyślnie; przycisk `#ev-info-btn` (ikonka `#i-info`, na lewo od „Wczytaj z pliku…”)
+rozwija/zwija (`aria-expanded`, stan tylko do odświeżenia strony). Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
 **Wczytaj z pliku…** (`#ev-import`, `js/progimport.js` = czysty parser `ProgImport.parse(lines)`, testowalny w Node; linie z `SongList.linesOf(name, buf, true)`
 – `raw`: wiersz tabeli z pustymi komórkami). Przykład: `testoweTriduum.odt` (5 dni, tabela „część | (pusta) | pieśń | .”). Reguły (ustalone z użytkownikiem):
 wiersz z jedną treścią węższy niż kolumna tytułów albo w innej kolumnie = nagłówek dnia; dzień bez pieśni = nazwa zestawu („Triduum 2026”) dopisywana
