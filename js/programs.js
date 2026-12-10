@@ -128,14 +128,20 @@ window.Programs = (() => {
   }
   const hiddenDate = (p) => new Date(p.hidden).toLocaleDateString('pl-PL');
 
+  // oko = stan: otwarte – chórzyści widzą, przekreślone (bordo) – ukryta; kliknięcie przełącza
+  const VIS_ON = 'Chórzyści widzą tę uroczystość – kliknij, żeby ukryć (zostaje w aplikacji, jej PDF zostanie usunięty z Dysku po „Aktualizuj”)';
+  const VIS_OFF = 'Ukryta przed chórzystami – kliknij, żeby znów im pokazać (po „Aktualizuj”)';
+  const visBtn = (p, a) => `<button class="btn small ic${p.hidden ? ' vis-off' : ''}" data-a="${a}" title="${VIS_ON_OFF(p)}" aria-label="${VIS_ON_OFF(p)}">${A.ICO(p.hidden ? 'eye-off' : 'eye')}</button>`;
+  const VIS_ON_OFF = (p) => esc(p.hidden ? VIS_OFF : VIS_ON);
+
   function card(p) {
     const items = p.parts.flatMap((pt) => pt.items);
     const withNotes = items.filter((it) => resolve(it).length).length;
     return `<div class="ev-row" data-id="${esc(p.id)}">
       <div class="ev-row-main"><strong>${esc(p.name)}</strong><span class="muted small">${esc(fmtDate(p.date))} · ${items.length} ${A.plural(items.length, 'pieśń', 'pieśni', 'pieśni')}${items.length ? `, z nutami: ${withNotes}` : ''}${p.restoredAt ? ` · przywrócony z historii ${new Date(p.restoredAt).toLocaleDateString('pl-PL')}` : ''}${p.hidden ? ` · ukryta od ${esc(hiddenDate(p))}` : ''}</span></div>
-      <div class="ev-tools"><button class="btn small primary" data-a="open">Otwórz</button><button class="btn small" data-a="copy">Kopiuj</button>${p.hidden
-        ? '<button class="btn small" data-a="show" title="Chórzyści znów zobaczą tę uroczystość (po „Aktualizuj”)">Pokaż chórzystom</button>'
-        : '<button class="btn small" data-a="hide" title="Uroczystość zostaje w aplikacji, chórzyści przestają ją widzieć, a jej PDF zostanie usunięty z Dysku (po „Aktualizuj”)">🙈 Ukryj przed chórzystami</button>'}<button class="btn small" data-a="del">Usuń</button></div></div>`;
+      <div class="ev-tools"><button class="btn small primary ic" data-a="open" title="Otwórz" aria-label="Otwórz">${A.ICO('open')}</button>` +
+      `<button class="btn small ic" data-a="copy" title="Kopiuj – nowy program na podstawie tego (bez daty)" aria-label="Kopiuj">${A.ICO('copy')}</button>${visBtn(p, p.hidden ? 'show' : 'hide')}` +
+      `<button class="btn small ic" data-a="del" title="Usuń" aria-label="Usuń">${A.ICO('trash')}</button></div></div>`;
   }
 
   function renderList() {
@@ -237,14 +243,17 @@ window.Programs = (() => {
     $('ev-date').value = p.date || '';
     $('ev-state').textContent = [isPast(p) ? 'Archiwum – uroczystość już się odbyła' : '',
       p.hidden ? `Ukryta przed chórzystami od ${hiddenDate(p)}` : ''].filter(Boolean).join(' · ');
-    $('ev-hide').textContent = p.hidden ? 'Pokaż chórzystom' : '🙈 Ukryj przed chórzystami';
+    $('ev-hide').innerHTML = A.ICO(p.hidden ? 'eye-off' : 'eye');
+    $('ev-hide').title = p.hidden ? VIS_OFF : VIS_ON;
+    $('ev-hide').setAttribute('aria-label', $('ev-hide').title);
+    $('ev-hide').classList.toggle('vis-off', !!p.hidden);
     $('ev-parts').innerHTML = p.parts.map((pt, pi) => `<div class="ev-part" data-p="${pi}">
       <div class="ev-part-head">
         <input class="ev-pname" value="${esc(pt.name)}" aria-label="Nazwa części">
         <div class="ev-tools">
           <button class="icon-btn" data-a="pup" title="Przesuń część wyżej"${pi === 0 ? ' disabled' : ''}>↑</button>
           <button class="icon-btn" data-a="pdown" title="Przesuń część niżej"${pi === p.parts.length - 1 ? ' disabled' : ''}>↓</button>
-          <button class="icon-btn" data-a="pdel" title="Usuń część">✕</button>
+          <button class="icon-btn" data-a="pdel" title="Usuń część" aria-label="Usuń część">${A.ICO('trash')}</button>
         </div>
       </div>
       ${pt.items.map((it, ii) => {
@@ -260,7 +269,7 @@ window.Programs = (() => {
           <div class="ev-tools">
             <button class="icon-btn" data-a="iup" title="Wyżej"${ii === 0 ? ' disabled' : ''}>↑</button>
             <button class="icon-btn" data-a="idown" title="Niżej"${ii === pt.items.length - 1 ? ' disabled' : ''}>↓</button>
-            <button class="icon-btn" data-a="idel" title="Usuń pieśń z programu">✕</button>
+            <button class="icon-btn" data-a="idel" title="Usuń pieśń z programu" aria-label="Usuń pieśń z programu">${A.ICO('trash')}</button>
           </div>
         </div>`;
       }).join('')}
