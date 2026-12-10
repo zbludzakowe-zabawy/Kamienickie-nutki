@@ -319,6 +319,7 @@
 
   // ---------- „to nie nuty” i „nieistotne” ----------
   // Duszek „nieistotne”: same kontury = nieoznaczone, biały wypełniony (klasa on) = oznaczone
+  const ICO = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const GHOST = (on) => `<svg class="ico-ghost${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>`;
   const NONOTE = '<svg class="ico-nonote" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nonote"/></svg>';
   function flagTag(fl) {
@@ -1062,7 +1063,7 @@
     get data() { return data; },
     get idx() { return idx; },
     changed, toast, handleError, ensureConnected, markDeleted, openPicker, renderTree, esc, plural, stripExt, cleanCode, nextCode,
-    orderFiles, openOrder, songKey, openRotate, openEdit, showTab, afterFlags, setMeta, flagTag, renderAll, GHOST,
+    orderFiles, openOrder, songKey, openRotate, openEdit, showTab, afterFlags, setMeta, flagTag, renderAll, GHOST, ICO,
   };
 
   // ---------- zdarzenia ----------

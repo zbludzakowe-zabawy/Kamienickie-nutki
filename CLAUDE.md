@@ -171,7 +171,11 @@ albo sam tytuł „bez nut”. Okno „Dodaj pieśń” (`renderPicker`) szuka w
 **Ukryte przed chórzystami** (2026-12-10, decyzja użytkownika: tylko uroczystości, ręcznie): „🙈 Ukryj przed chórzystami” na liście i w edytorze → `hidden: ISO`;
 `forPublish()` je pomija, więc przy „Aktualizuj” w „Dla chórzystów” znikają z katalogu chórzystów, a ich PDF (i nieużywane już kopie nut) są kasowane
 z Dysku (istniejące sprzątanie w `publish()`); komunikat „Ukryte przed chórzystami (usunięto PDF): …”. W aplikacji zostają w zwiniętej grupie „Ukryte”
-(`<details class="ev-hidden">`), można je edytować/kopiować; „Pokaż chórzystom” cofa (PDF trzeba przygotować od nowa). Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
+(`<details class="ev-hidden">`), można je edytować/kopiować; „Pokaż chórzystom” cofa (PDF trzeba przygotować od nowa).
+**Przyciski-ikonki** (2026-12-10, wariant A wybrany przez użytkownika: same ikonki, opis w `title` po najechaniu myszą, „wszędzie, gdzie działanie jest takie samo”):
+symbole w index.html `#i-open` (otwarty folder), `#i-copy` (dwie kartki), `#i-eye` / `#i-eye-off` (oko = **stan**: otwarte – chórzyści widzą, przekreślone bordo `.vis-off` – ukryta;
+kliknięcie przełącza), `#i-trash` (kosz); `App.ICO(name)`, klasa `.btn.ic`. Użyte: lista i edytor uroczystości, usuwanie części/pieśni w programie,
+„Usuń spis” (`#sb-delete`), usuwanie pozycji spisu, „Usuń pozycję” w Katalogu (`#wk-del`). „Kopiuj” link dla chórzystów zostaje napisem (inne działanie). Puste części są ukryte u chórzystów i w PDF. PDF programu = pseudo-śpiewnik z wierszami `section`.
 **Wczytaj z pliku…** (`#ev-import`, `js/progimport.js` = czysty parser `ProgImport.parse(lines)`, testowalny w Node; linie z `SongList.linesOf(name, buf, true)`
 – `raw`: wiersz tabeli z pustymi komórkami). Przykład: `testoweTriduum.odt` (5 dni, tabela „część | (pusta) | pieśń | .”). Reguły (ustalone z użytkownikiem):
 wiersz z jedną treścią węższy niż kolumna tytułów albo w innej kolumnie = nagłówek dnia; dzień bez pieśni = nazwa zestawu („Triduum 2026”) dopisywana
