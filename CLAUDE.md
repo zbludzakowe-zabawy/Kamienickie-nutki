@@ -78,7 +78,11 @@ lokalne dane są odrzucane (pod przyszłe „wiele chórów”: każdy dyrygent 
 - `js/app.js` – UI administratora: konto, synchronizacja, foldery, drzewo, zakładki; eksportuje `window.App`
   (filtry drzewa: wszystkie / bez nazwy / z nazwą / nowe / **nieprzypisane do żadnego śpiewnika** = brak w `ok`/`auto` spisów, programy się nie liczą;
   „⬇ Pobierz listę” = CSV z widoczną listą: Lp.;Nazwa w aplikacji;Nazwa pliku;Folder;Rodzaj, UTF-8 z BOM, separator `;`)
-- `js/songs.js` – zakładka „Spisy pieśni” (`window.Songs`)
+- `js/songs.js` – zakładka „Spisy pieśni” (`window.Songs`); **układ jak w „Uroczystościach”** (2026-12-10): karta `#sb-home` = przyciski (ⓘ `#sb-info-btn` z opisem `#sb-info`,
+  Wczytaj z Dysku / z komputera / + Nowy spis) + lista spisów `#sb-books` **alfabetycznie** (nazwa, [kod], liczba pozycji · z nutami · do sprawdzenia · brak,
+  źródło i data; ikonki Otwórz / Usuń, klik w nazwę = otwórz); otwarty spis `#sb-content` z „‹ Wszystkie spisy” i koszem w pasku (`sb-select` usunięty).
+  **Po uruchomieniu aplikacji zawsze lista** – otwarty spis i otwarty program nie są pamiętane (decyzja użytkownika; dawniej `kn-songbook`/`kn-program`).
+  Wczytanie / „+ Nowy spis” / `Songs.reveal` otwierają spis od razu.
 - `js/dups.js` – porządkowanie Dysku (`window.Dups`): „Szukaj duplikatów” (karta `#dups-card` w „Nutach na Dysku”) i lista
   „Pozostałe nuty” (`othersItems()`); szczegóły w sekcji „Porządkowanie” niżej
 - `js/works.js` – zakładka „Katalog” (`window.Works`): katalog wszystkich nut z cechami; szczegóły w sekcji „Katalog nut” niżej

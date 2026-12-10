@@ -917,6 +917,7 @@
     if (name === 'choir' && window.Publish) Publish.render();
     if (name === 'choir' && window.Reports) Reports.autoFetch();
     if (name === 'events' && window.Programs) Programs.render();
+    if (name === 'songs' && window.Songs) Songs.render();
     if (name === 'catalog' && window.Works) Works.render();
   }
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
