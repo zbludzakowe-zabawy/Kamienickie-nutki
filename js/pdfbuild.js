@@ -27,9 +27,41 @@ window.PdfBuild = (() => {
     return 'other';
   };
 
-  // obrazy w innych formatach (webp, gif, bmp…) zamieniamy na JPEG przez canvas
+  // Orientacja zdjęcia z telefonu (EXIF, znacznik 0x0112): 1 = prosto, 2–8 = obrót/odbicie.
+  // Aplikacja (<img>) ją uwzględnia, a pdf-lib wkleja zdjęcie „surowe” – takie trzeba najpierw wyprostować.
+  function exifOrientation(u8) {
+    if (u8[0] !== 0xff || u8[1] !== 0xd8) return 1;
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let o = 2;
+    while (o + 4 <= u8.length) {
+      if (u8[o] !== 0xff) return 1;
+      const m = u8[o + 1];
+      if (m === 0xda || m === 0xd9) return 1; // początek obrazu – dalej nie ma EXIF
+      const len = dv.getUint16(o + 2);
+      if (m === 0xe1 && dv.getUint32(o + 4) === 0x45786966) { // „Exif”
+        const t = o + 10;
+        if (t + 8 > u8.length) return 1;
+        const le = dv.getUint16(t) === 0x4949;
+        const ifd = t + dv.getUint32(t + 4, le);
+        if (ifd + 2 > u8.length) return 1;
+        const n = dv.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) {
+          const e = ifd + 2 + i * 12;
+          if (e + 12 > u8.length) return 1;
+          if (dv.getUint16(e, le) === 0x0112) return dv.getUint16(e + 8, le) || 1;
+        }
+        return 1;
+      }
+      o += 2 + len;
+    }
+    return 1;
+  }
+
+  const bitmap = (u8) => createImageBitmap(new Blob([u8]), { imageOrientation: 'from-image' });
+
+  // obrazy w innych formatach (webp, gif, bmp…) i zdjęcia z orientacją EXIF zamieniamy na JPEG przez canvas
   async function toJpeg(u8) {
-    const bmp = await createImageBitmap(new Blob([u8]));
+    const bmp = await bitmap(u8);
     const c = document.createElement('canvas');
     c.width = bmp.width;
     c.height = bmp.height;
@@ -190,7 +222,7 @@ window.PdfBuild = (() => {
             const pages = await doc.copyPages(src, src.getPageIndices());
             pages.forEach((p) => doc.addPage(p));
           } else {
-            if (kind === 'other') u8 = await toJpeg(u8);
+            if (kind === 'other' || (kind === 'jpg' && exifOrientation(u8) !== 1)) u8 = await toJpeg(u8);
             const img = kind === 'png' ? await doc.embedPng(u8) : await doc.embedJpg(u8);
             addImagePage(doc, img);
           }
@@ -232,7 +264,7 @@ window.PdfBuild = (() => {
     }
     const png = kind === 'png';
     if (!r) return { bytes: u8, ext: png ? '.png' : '.jpg', mime: png ? 'image/png' : 'image/jpeg' };
-    const bmp = await createImageBitmap(new Blob([u8]));
+    const bmp = await bitmap(u8);
     const swap = r === 90 || r === 270;
     const c = document.createElement('canvas');
     c.width = swap ? bmp.height : bmp.width;

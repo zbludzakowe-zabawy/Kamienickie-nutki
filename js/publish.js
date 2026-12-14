@@ -147,7 +147,7 @@ window.Publish = (() => {
   // „podpis” śpiewnika – PDF budujemy od nowa tylko, gdy coś się w nim zmieniło
   // Wersja wyglądu PDF – podbij, gdy zmienia się sposób składania PDF (np. linki w spisie treści),
   // wtedy wszystkie śpiewniki pokażą „są zmiany” i PDF-y zbudują się od nowa.
-  const PDF_FORMAT = 2;
+  const PDF_FORMAT = 3;
   const sig = (b) => hash(JSON.stringify([PDF_FORMAT, b.name, b.subtitle || '', b.items.map((it) => (it.section ? ['§', it.title] : usable(it)
     ? [it.no, it.title, it.files.map((f) => [f, A.data.nodes[f] && A.data.nodes[f].modified, rotOf(f)]), ...(it.alt ? [it.alt] : [])]
     : [it.no, it.title]))]));
