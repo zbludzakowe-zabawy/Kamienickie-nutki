@@ -90,6 +90,8 @@ lokalne dane są odrzucane (pod przyszłe „wiele chórów”: każdy dyrygent 
 - `js/pdfbuild.js` – PDF śpiewnika (pdf-lib z `js/vendor/`, spis treści rysowany na canvasie – polskie znaki bez fontów)
   + klikalny spis treści (`addLinks`: niewidoczne adnotacje Link nad wierszami, pozycje z `canvas.links`) i zakładki PDF
   (`addOutline`: „Spis treści” + pieśni, w programach pogrupowane wg części; `PageMode=UseOutlines`). Sprawdzanie: `pypdf` (jest w środowisku).
+  **Zdjęcia z orientacją EXIF** (telefon) są prostowane przez canvas (`exifOrientation` → `toJpeg`) – pdf-lib jej nie zna, a podgląd (`<img>`) tak;
+  bez tego nuty proste w aplikacji były w PDF bokiem (zgłoszenie 2026-12-14, `PDF_FORMAT = 3`).
   **Po zmianie sposobu składania PDF podbij `PDF_FORMAT` w publish.js** (jest w podpisie) – inaczej istniejące PDF-y się nie przebudują.
 - `js/programs.js` – zakładka „Uroczystości” (`window.Programs`): programy mszy, części, wybór pieśni (`#song-picker`), `forPublish()`
 - `js/publish.js` – zakładka „Dla chórzystów” (`window.Publish`)
